@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>مثلث تعاملی سیرپینسکی</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Vazirmatn', sans-serif;
+            background-color: #111827; /* bg-gray-900 */
+        }
+        #sierpinski-canvas {
+            background-color: #1f2937; /* bg-gray-800 */
+            border-radius: 0.75rem; /* rounded-xl */
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+        }
+        #animation-canvas {
+            cursor: pointer;
+        }
+        .vertex-label {
+            position: absolute;
+            color: #9ca3af; /* text-gray-400 */
+            font-size: 1.5rem;
+            font-weight: bold;
+            pointer-events: none;
+            text-shadow: 0 0 5px black;
+        }
+        .btn {
+            transition: all 0.2s ease-in-out;
+        }
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+        }
+        .btn-vertex.selected {
+            transform: scale(1.1);
+            box-shadow: 0 0 15px var(--tw-shadow-color);
+        }
+        .btn-rule.selected {
+            background-color: #0d9488; /* A darker teal */
+            box-shadow: 0 0 10px #2dd4bf;
+            color: white;
+        }
+        .tab-btn {
+            color: #9ca3af; /* gray-400 */
+            background-color: transparent;
+            border-bottom: 2px solid transparent;
+        }
+        .tab-btn.active {
+            color: #2dd4bf; /* cyan-400 */
+            border-bottom-color: #2dd4bf;
+            background-color: rgba(45, 212, 191, 0.1);
+        }
+        .scrollable-content::-webkit-scrollbar {
+            width: 6px;
+        }
+        .scrollable-content::-webkit-scrollbar-track {
+            background: #1f2937; /* bg-gray-800 */
+        }
+        .scrollable-content::-webkit-scrollbar-thumb {
+            background-color: #4b5563; /* bg-gray-600 */
+            border-radius: 20px;
+        }
+        /* Lock scrolling on large screens only */
+        @media (min-width: 1024px) {
+            body {
+                overflow: hidden;
+            }
+        }
+    </style>
+</head>
+<body class="bg-gray-900 text-gray-200 flex flex-col items-center justify-center min-h-screen p-4">
+
+    <div class="w-full max-w-7xl mx-auto flex flex-col lg:flex-row gap-8 items-center">
+        <!-- Controls & Info Panel -->
+        <div class="bg-gray-800 rounded-2xl shadow-lg w-full lg:w-96 lg:max-w-md flex-shrink-0 order-2 lg:order-1 flex flex-col" style="height: 85vh;">
+            <!-- Tab Navigation -->
+            <div class="flex border-b border-gray-700 flex-shrink-0">
+                <button id="controls-tab-btn" class="tab-btn active flex-1 py-3 font-semibold text-center focus:outline-none">کنترل پنل</button>
+                <button id="info-tab-btn" class="tab-btn flex-1 py-3 font-semibold text-center focus:outline-none">توضیحات</button>
+            </div>
+
+            <!-- Controls Panel Content -->
+            <div id="controls-panel" class="flex-1 min-h-0 p-6 space-y-4 overflow-y-auto scrollable-content">
+                <h1 class="text-2xl font-bold text-center mb-2 text-cyan-400">کنترل پنل</h1>
+                <p class="text-center text-gray-400 text-sm">برای شروع، یک نقطه داخل مثلث روی بوم انتخاب کنید.</p>
+
+                <div id="manual-controls" class="space-y-4">
+                    <h2 class="text-lg font-semibold border-b border-gray-600 pb-2">کنترل دستی</h2>
+                    <p class="text-xs text-gray-400">روی رأس مورد نظر (روی بوم یا دکمه‌های زیر) کلیک کنید:</p>
+                    <div class="flex justify-around">
+                        <button id="v1-btn" class="btn btn-vertex w-16 h-16 rounded-full font-bold text-xl bg-red-500 shadow-red-500/50" data-vertex="0" disabled>1</button>
+                        <button id="v2-btn" class="btn btn-vertex w-16 h-16 rounded-full font-bold text-xl bg-green-500 shadow-green-500/50" data-vertex="1" disabled>2</button>
+                        <button id="v3-btn" class="btn btn-vertex w-16 h-16 rounded-full font-bold text-xl bg-blue-500 shadow-blue-500/50" data-vertex="2" disabled>3</button>
+                    </div>
+                </div>
+            
+                <div class="my-4 border-t border-gray-700"></div>
+
+                <div id="motion-rule-controls" class="space-y-4">
+                    <h2 class="text-lg font-semibold border-b border-gray-600 pb-2">قانون حرکت (نسبت)</h2>
+                    <p class="text-xs text-gray-400">نسبت فاصله تا رأس هدف را انتخاب کنید:</p>
+                    <div class="flex justify-around gap-2">
+                        <button class="btn btn-rule flex-1 bg-gray-700 hover:bg-gray-600 py-2 rounded-md" data-ratio="0.5">1/2</button>
+                        <button class="btn btn-rule flex-1 bg-gray-700 hover:bg-gray-600 py-2 rounded-md" data-ratio="0.3333">1/3</button>
+                        <button class="btn btn-rule flex-1 bg-gray-700 hover:bg-gray-600 py-2 rounded-md" data-ratio="0.618">φ</button>
+                    </div>
+                    <div class="pt-2">
+                        <div class="flex justify-between items-center mb-1">
+                            <label for="ratio-slider" class="block text-sm font-medium text-gray-300">نسبت سفارشی</label>
+                            <span id="ratio-value" class="font-mono text-cyan-400 text-sm">0.50</span>
+                        </div>
+                        <input id="ratio-slider" type="range" min="0.01" max="1" value="0.5" step="0.01" class="w-full h-2 bg-gray-700 rounded-lg appearance-none cursor-pointer">
+                    </div>
+                </div>
+
+                <div class="my-4 border-t border-gray-700"></div>
+
+                <div id="auto-controls" class="space-y-4">
+                    <h2 class="text-lg font-semibold border-b border-gray-600 pb-2">کنترل خودکار</h2>
+                    <div class="flex gap-2">
+                        <button id="auto-play-btn" class="btn flex-1 bg-teal-500 hover:bg-teal-600 text-white font-bold py-3 px-4 rounded-lg" disabled>شروع</button>
+                        <button id="stop-play-btn" class="btn flex-1 bg-orange-500 hover:bg-orange-600 text-white font-bold py-3 px-4 rounded-lg" disabled>توقف</button>
+                    </div>
+                     <div class="pt-2">
+                        <label for="speed-slider" class="block text-sm font-medium text-gray-300 mb-1">سرعت پخش خودکار</label>
+                        <div class="flex items-center gap-2">
+                           <span class="text-sm text-gray-400">کم</span>
+                           <input id="speed-slider" type="range" min="1" max="1000" value="2" class="w-full h-2 bg-gray-700 rounded-lg appearance-none cursor-pointer">
+                           <span class="text-sm text-gray-400">زیاد</span>
+                        </div>
+                    </div>
+                </div>
+            
+                <div class="my-4 border-t border-gray-700"></div>
+
+                <button id="reset-btn" class="btn w-full bg-gray-600 hover:bg-gray-700 text-white font-bold py-3 px-4 rounded-lg">شروع مجدد</button>
+                 <p class="text-center text-gray-500 pt-2 text-xs">
+                    تعداد نقاط: <span id="point-count" class="font-mono text-cyan-400">0</span>
+                </p>
+            </div>
+
+            <!-- Info Panel Content -->
+            <div id="info-panel" class="flex-1 min-h-0 p-6 hidden overflow-y-auto scrollable-content">
+                <div class="space-y-6 text-gray-300">
+                    <div>
+                        <h2 class="text-xl font-bold text-cyan-400 mb-2">مثلث سیرپینسکی چیست؟</h2>
+                        <p class="text-sm leading-relaxed">
+                            این شکل یک **فراکتال** (Fractal) معروف است که از یک الگوی تکرارشونده بی‌نهایت ساخته شده. مهم نیست چقدر روی آن زوم کنید، همیشه همان الگوی مثلث‌های کوچک‌تر را خواهید دید. به این ویژگی «خودهمانندی» (Self-similarity) می‌گویند.
+                        </p>
+                        <p class="text-sm leading-relaxed mt-2">
+                            این برنامه از روشی به نام «بازی آشوب» (Chaos Game) برای ساختن آن استفاده می‌کند که به طرز شگفت‌انگیزی از یک فرآیند تصادفی، یک نظم زیبا را خلق می‌کند.
+                        </p>
+                    </div>
+                    <div>
+                        <h2 class="text-xl font-bold text-cyan-400 mb-2">فراکتال‌ها: هندسه طبیعت</h2>
+                        <p class="text-sm leading-relaxed">
+                            فراکتال‌ها الگوهای ریاضی هستند که در مقیاس‌های مختلف تکرار می‌شوند. آن‌ها بر خلاف اشکال ساده هندسی (مثل دایره و مربع)، پیچیدگی و جزئیات بی‌نهایتی دارند و زبان بهتری برای توصیف طبیعت هستند.
+                            
+                        </p>
+                        <p class="text-sm leading-relaxed mt-2">
+                           بسیاری از پدیده‌های طبیعی ساختار فراکتالی دارند: خطوط ساحلی، دانه‌های برف، شاخه‌های درختان، رعد و برق، و حتی ساختار رگ‌های خونی در بدن ما.
+                        </p>
+                    </div>
+                    <div>
+                        <h2 class="text-xl font-bold text-cyan-400 mb-2">کاربردهای فراکتال‌ها</h2>
+                        <p class="text-sm leading-relaxed mb-2">فراکتال‌ها فقط شکل‌های زیبا نیستند، بلکه کاربردهای عملی زیادی دارند:</p>
+                        <ul class="list-disc list-inside text-sm space-y-2">
+                            <li><strong>گرافیک کامپیوتری:</strong> برای ساختن مناظر طبیعی واقع‌گرایانه (مثل کوه‌ها و ابرها) در فیلم‌ها و بازی‌ها.</li>
+                            <li><strong>طراحی آنتن:</strong> آنتن‌های فراکتالی می‌توانند سیگنال‌ها را در بازه‌های فرکانسی گسترده‌ای دریافت کنند در حالی که اندازه بسیار کوچکی دارند (در موبایل‌ها استفاده می‌شوند).</li>
+                            <li><strong>فشرده‌سازی تصویر:</strong> از الگوهای تکرارشونده برای فشرده کردن داده‌های تصویر استفاده می‌شود.</li>
+                            <li><strong>پزشکی:</strong> برای تحلیل ساختار پیچیده ریه‌ها، شبکه‌های عصبی و رشد تومورها.</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- Canvas Container -->
+        <div class="relative w-full aspect-square max-w-3xl order-1 lg:order-2">
+            <canvas id="sierpinski-canvas"></canvas>
+            <canvas id="animation-canvas" class="absolute top-0 left-0"></canvas>
+            <div id="v1-label" class="vertex-label">1</div>
+            <div id="v2-label" class="vertex-label">2</div>
+            <div id="v3-label" class="vertex-label">3</div>
+            <div id="message-overlay" class="absolute inset-0 flex items-center justify-center pointer-events-none">
+                <div id="message-box" class="bg-black bg-opacity-70 text-white text-xl p-6 rounded-lg shadow-2xl backdrop-blur-sm hidden">
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- Setup ---
+        const canvas = document.getElementById('sierpinski-canvas');
+        const ctx = canvas.getContext('2d');
+        const animationCanvas = document.getElementById('animation-canvas');
+        const animCtx = animationCanvas.getContext('2d');
+        const container = canvas.parentElement;
+
+        // --- Controls ---
+        const autoPlayBtn = document.getElementById('auto-play-btn');
+        const stopPlayBtn = document.getElementById('stop-play-btn');
+        const resetBtn = document.getElementById('reset-btn');
+        const vertexBtns = document.querySelectorAll('.btn-vertex');
+        const speedSlider = document.getElementById('speed-slider');
+        const pointCountEl = document.getElementById('point-count');
+        const messageBox = document.getElementById('message-box');
+        const ruleBtns = document.querySelectorAll('.btn-rule');
+        const ratioSlider = document.getElementById('ratio-slider');
+        const ratioValueEl = document.getElementById('ratio-value');
+        const controlsTabBtn = document.getElementById('controls-tab-btn');
+        const infoTabBtn = document.getElementById('info-tab-btn');
+        const controlsPanel = document.getElementById('controls-panel');
+        const infoPanel = document.getElementById('info-panel');
+        
+        // --- State ---
+        let vertices = [];
+        let currentPoint = null;
+        let animationFrameId = null;
+        let isAutoPlaying = false;
+        let pointsPlotted = 0;
+        let lastTimestamp = 0;
+        let interval = 1000 / parseInt(speedSlider.value, 10); 
+        let moveRatio = 0.5; 
+        const vertexRadius = 15; 
+
+        const vertexColors = ['#ef4444', '#22c55e', '#3b82f6'];
+
+        // --- Initialization ---
+        function setupCanvas() {
+            const size = Math.min(container.clientWidth, container.clientHeight);
+            canvas.width = size;
+            canvas.height = size;
+            animationCanvas.width = size;
+            animationCanvas.height = size;
+            
+            const padding = size * 0.1;
+            const height = size - 2 * padding;
+            const sideLength = height / (Math.sqrt(3) / 2);
+            
+            const topY = padding;
+            const topX = size / 2;
+            
+            const leftX = (size - sideLength) / 2;
+            const leftY = topY + height;
+
+            const rightX = leftX + sideLength;
+            const rightY = leftY;
+
+            vertices = [
+                { x: topX, y: topY },
+                { x: leftX, y: leftY },
+                { x: rightX, y: rightY }
+            ];
+            
+            document.getElementById('v1-label').style.top = `${vertices[0].y - 45}px`;
+            document.getElementById('v1-label').style.left = `${vertices[0].x - 12}px`;
+            document.getElementById('v2-label').style.top = `${vertices[1].y + 10}px`;
+            document.getElementById('v2-label').style.left = `${vertices[1].x - 35}px`;
+            document.getElementById('v3-label').style.top = `${vertices[2].y + 10}px`;
+            document.getElementById('v3-label').style.left = `${vertices[2].x + 15}px`;
+
+            drawInitialState();
+        }
+        
+        function reset() {
+            stopAutoPlay();
+            currentPoint = null;
+            pointsPlotted = 0;
+            pointCountEl.textContent = '0';
+            updateMoveRatio(0.5);
+            updateButtonsState();
+            setupCanvas();
+            animCtx.clearRect(0, 0, animationCanvas.width, animationCanvas.height);
+            showMessage("برای شروع یک نقطه داخل مثلث انتخاب کنید.", 3000);
+        }
+
+        // --- Drawing ---
+        function drawInitialState() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            ctx.beginPath();
+            ctx.moveTo(vertices[0].x, vertices[0].y);
+            ctx.lineTo(vertices[1].x, vertices[1].y);
+            ctx.lineTo(vertices[2].x, vertices[2].y);
+            ctx.closePath();
+            ctx.strokeStyle = 'rgba(107, 114, 128, 0.5)';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+
+            vertices.forEach((v, i) => {
+                ctx.beginPath();
+                ctx.arc(v.x, v.y, vertexRadius, 0, Math.PI * 2);
+                ctx.fillStyle = vertexColors[i];
+                ctx.fill();
+            });
+        }
+        
+        function drawPoint(p, color = 'white', size = 1.5) {
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, size, 0, Math.PI * 2);
+            ctx.fillStyle = color;
+            ctx.fill();
+        }
+
+        // --- Logic ---
+        function executeManualStep(vertexIndex) {
+            if (!currentPoint) return;
+            const targetVertex = vertices[vertexIndex];
+            const color = vertexColors[vertexIndex];
+            vertexBtns.forEach(b => b.classList.remove('selected'));
+            document.querySelector(`.btn-vertex[data-vertex="${vertexIndex}"]`).classList.add('selected');
+            animCtx.clearRect(0, 0, animationCanvas.width, animationCanvas.height);
+            animCtx.beginPath();
+            animCtx.moveTo(currentPoint.x, currentPoint.y);
+            animCtx.lineTo(targetVertex.x, targetVertex.y);
+            animCtx.strokeStyle = color.replace(')', ', 0.4)');
+            animCtx.lineWidth = 1.5;
+            animCtx.stroke();
+            const nextPoint = {
+                x: currentPoint.x + (targetVertex.x - currentPoint.x) * moveRatio,
+                y: currentPoint.y + (targetVertex.y - currentPoint.y) * moveRatio
+            };
+            currentPoint = nextPoint;
+            drawPoint(currentPoint, color, 2);
+            pointsPlotted++;
+            pointCountEl.textContent = pointsPlotted.toLocaleString();
+        }
+        
+        function startAutoPlay() {
+            if (!currentPoint) {
+                showMessage("ابتدا باید یک نقطه شروع انتخاب کنید.", 2000);
+                return;
+            }
+            isAutoPlaying = true;
+            updateButtonsState();
+            animCtx.clearRect(0, 0, animationCanvas.width, animationCanvas.height);
+            lastTimestamp = performance.now();
+            gameLoop(lastTimestamp);
+        }
+
+        function stopAutoPlay() {
+            isAutoPlaying = false;
+            if (animationFrameId) {
+                cancelAnimationFrame(animationFrameId);
+                animationFrameId = null;
+            }
+            animCtx.clearRect(0, 0, animationCanvas.width, animationCanvas.height);
+            updateButtonsState();
+        }
+
+        function gameLoop(timestamp) {
+            if (!isAutoPlaying) return;
+            let elapsed = timestamp - lastTimestamp;
+            while (elapsed >= interval) {
+                const randomIndex = Math.floor(Math.random() * 3);
+                const targetVertex = vertices[randomIndex];
+                const color = vertexColors[randomIndex];
+                animCtx.clearRect(0, 0, animationCanvas.width, animationCanvas.height);
+                animCtx.beginPath();
+                animCtx.moveTo(currentPoint.x, currentPoint.y);
+                animCtx.lineTo(targetVertex.x, targetVertex.y);
+                animCtx.strokeStyle = color.replace(')', ', 0.3)');
+                animCtx.lineWidth = 1;
+                animCtx.stroke();
+                const nextPoint = {
+                    x: currentPoint.x + (targetVertex.x - currentPoint.x) * moveRatio,
+                    y: currentPoint.y + (targetVertex.y - currentPoint.y) * moveRatio
+                };
+                currentPoint = nextPoint;
+                drawPoint(currentPoint, color, 1.5);
+                pointsPlotted++;
+                elapsed -= interval;
+                lastTimestamp += interval;
+            }
+            pointCountEl.textContent = pointsPlotted.toLocaleString();
+            animationFrameId = requestAnimationFrame(gameLoop);
+        }
+
+        function isPointInTriangle(p, a, b, c) {
+            const s = a.y * c.x - a.x * c.y + (c.y - a.y) * p.x + (a.x - c.x) * p.y;
+            const t = a.x * b.y - a.y * b.x + (a.y - b.y) * p.x + (b.x - a.x) * p.y;
+            if ((s < 0) != (t < 0) && s != 0 && t != 0) return false;
+            const A = -b.y * c.x + a.y * (c.x - b.x) + a.x * (b.y - c.y) + b.x * c.y;
+            return A > 0 ? (s >= 0 && t >= 0 && (s + t) <= A) : (s <= 0 && t <= 0 && (s + t) >= A);
+        }
+
+        function showMessage(text, duration) {
+            messageBox.textContent = text;
+            messageBox.classList.remove('hidden');
+            setTimeout(() => { messageBox.classList.add('hidden'); }, duration);
+        }
+
+        function updateButtonsState() {
+            const hasStartPoint = currentPoint !== null;
+            vertexBtns.forEach(btn => btn.disabled = !hasStartPoint || isAutoPlaying);
+            autoPlayBtn.disabled = !hasStartPoint || isAutoPlaying;
+            stopPlayBtn.disabled = !isAutoPlaying;
+            ruleBtns.forEach(btn => btn.disabled = isAutoPlaying);
+            ratioSlider.disabled = isAutoPlaying;
+            if (isAutoPlaying) { autoPlayBtn.textContent = 'در حال اجرا...'; } 
+            else { autoPlayBtn.textContent = 'شروع'; }
+        }
+
+        function updateMoveRatio(newRatio, fromButton = true) {
+            moveRatio = parseFloat(newRatio);
+            ratioValueEl.textContent = moveRatio.toFixed(2);
+            if (fromButton) { ratioSlider.value = moveRatio; }
+            ruleBtns.forEach(btn => {
+                if (Math.abs(parseFloat(btn.dataset.ratio) - moveRatio) < 0.001) {
+                    btn.classList.add('selected');
+                } else {
+                    btn.classList.remove('selected');
+                }
+            });
+        }
+        
+        // --- Event Listeners ---
+        controlsTabBtn.addEventListener('click', () => {
+            infoPanel.classList.add('hidden');
+            controlsPanel.classList.remove('hidden');
+            controlsTabBtn.classList.add('active');
+            infoTabBtn.classList.remove('active');
+        });
+
+        infoTabBtn.addEventListener('click', () => {
+            controlsPanel.classList.add('hidden');
+            infoPanel.classList.remove('hidden');
+            infoTabBtn.classList.add('active');
+            controlsTabBtn.classList.remove('active');
+        });
+
+        animationCanvas.addEventListener('click', (e) => {
+            const rect = canvas.getBoundingClientRect();
+            const mousePos = { x: e.clientX - rect.left, y: e.clientY - rect.top };
+            if (!currentPoint) {
+                if (isPointInTriangle(mousePos, vertices[0], vertices[1], vertices[2])) {
+                    currentPoint = mousePos;
+                    drawPoint(currentPoint, '#fde047', 4);
+                    updateButtonsState();
+                    showMessage("عالی! حالا یک رأس را انتخاب کنید.", 3000);
+                } else {
+                    showMessage("لطفا نقطه‌ای داخل مثلث انتخاب کنید.", 2000);
+                }
+            } else if(!isAutoPlaying) {
+                vertices.forEach((v, i) => {
+                    const dx = v.x - mousePos.x;
+                    const dy = v.y - mousePos.y;
+                    if (Math.sqrt(dx * dx + dy * dy) < vertexRadius * 1.5) {
+                        executeManualStep(i);
+                    }
+                });
+            }
+        });
+
+        vertexBtns.forEach(btn => {
+            btn.addEventListener('click', () => {
+                const vertexIndex = parseInt(btn.dataset.vertex);
+                executeManualStep(vertexIndex);
+            });
+        });
+
+        ruleBtns.forEach(btn => {
+            btn.addEventListener('click', () => {
+                const ratio = btn.dataset.ratio;
+                updateMoveRatio(ratio, true);
+            });
+        });
+
+        ratioSlider.addEventListener('input', (e) => {
+            updateMoveRatio(e.target.value, false);
+        });
+
+        autoPlayBtn.addEventListener('click', startAutoPlay);
+        stopPlayBtn.addEventListener('click', stopAutoPlay);
+        resetBtn.addEventListener('click', reset);
+        
+        speedSlider.addEventListener('input', (e) => {
+            const value = parseInt(e.target.value);
+            interval = 1000 / value;
+        });
+
+        window.addEventListener('resize', reset);
+        
+        // --- Initial Call ---
+        reset();
+    </script>
+</body>
+</html>
+
+

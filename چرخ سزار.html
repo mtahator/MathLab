@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>چرخ رمزنگاری سزار</title>
+    <style>
+        :root {
+            --primary-color: #6d28d9;
+            --primary-hover: #5b21b6;
+            --secondary-color: #10b981;
+            --secondary-hover: #059669;
+            --danger-color: #ef4444;
+            --danger-hover: #dc2626;
+            --bg-color: #f3f4f6;
+            --container-bg: #ffffff;
+            --text-color: #1f2937;
+            --subtle-text: #6b7280;
+            --border-color: #d1d5db;
+            --glow-color: rgba(109, 40, 217, 0.25);
+        }
+
+        /* استایل‌های کلی صفحه */
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+
+        /* کانتینر اصلی برنامه */
+        .main-container {
+            background-color: var(--container-bg);
+            border-radius: 20px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.05), 0 0 0 1px rgba(0,0,0,0.02), 0 0 40px var(--glow-color);
+            padding: 2.5rem;
+            width: 100%;
+            max-width: 850px;
+            text-align: center;
+        }
+
+        h1 {
+            color: var(--text-color);
+            margin-bottom: 1rem;
+            font-size: 2.2rem;
+            font-weight: 700;
+        }
+        
+        /* سیستم تب */
+        .tabs {
+            display: flex;
+            border-bottom: 2px solid var(--border-color);
+            margin-bottom: 2rem;
+        }
+        .tab-button {
+            padding: 1rem 1.5rem;
+            cursor: pointer;
+            border: none;
+            background: none;
+            font-size: 1rem;
+            font-weight: 600;
+            color: var(--subtle-text);
+            position: relative;
+            transition: color 0.3s;
+        }
+        .tab-button.active {
+            color: var(--primary-color);
+        }
+        .tab-button.active::after {
+            content: '';
+            position: absolute;
+            bottom: -2px;
+            left: 0;
+            width: 100%;
+            height: 2px;
+            background-color: var(--primary-color);
+        }
+        .tab-button:disabled {
+            color: #ccc;
+            cursor: not-allowed;
+        }
+        .tab-content {
+            display: none;
+        }
+        .tab-content.active {
+            display: block;
+        }
+
+        /* محتوای تب راهنما */
+        .info-tab-content {
+            text-align: right;
+            line-height: 1.8;
+        }
+        .info-tab-content h2 {
+            color: var(--primary-color);
+            margin-bottom: 1rem;
+        }
+        .info-tab-content p {
+            margin-bottom: 1.5rem;
+        }
+
+        /* کانتینر اصلی برای چرخ و باکس تبدیل */
+        .main-display-area {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 2rem;
+            margin: 2rem auto;
+            flex-wrap: wrap;
+        }
+
+        /* بخش چرخ رمزنگاری */
+        .cipher-wheel-area {
+            position: relative;
+            width: 350px;
+            height: 350px;
+            flex-shrink: 0;
+        }
+
+        /* باکس نمایش تبدیل حروف */
+        #conversion-box {
+            width: 160px;
+            height: 350px;
+            background-color: var(--bg-color);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 1rem;
+            box-sizing: border-box;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+        }
+        #conversion-box.persian { direction: rtl; }
+        #conversion-box p {
+            margin: 0; padding: 8px; background-color: var(--container-bg);
+            border: 1px solid #e5e7eb; border-radius: 6px;
+            font-family: "Courier New", monospace; font-weight: bold;
+            text-align: center; animation: fadeIn 0.5s ease;
+            display: flex; justify-content: center; align-items: center; gap: 0.5rem;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* استایل پایه برای هر دو دیسک */
+        .disk {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            border-radius: 50%; border: 2px solid var(--border-color); box-sizing: border-box;
+        }
+        #outer-disk { background-color: #f9fafb; }
+        #inner-disk {
+            width: 75%; height: 75%; top: 12.5%; left: 12.5%;
+            background-color: #f3f4f6; border-color: #e5e7eb;
+            transition: transform 0.7s cubic-bezier(0.68, -0.55, 0.27, 1.55);
+        }
+
+        .letter {
+            position: absolute; font-size: 1rem; font-weight: bold; color: var(--text-color);
+            display: flex; justify-content: center; align-items: center;
+            transform: translate(-50%, -50%);
+        }
+        .letter.persian { font-size: 1.1rem; }
+
+        #highlighter {
+            position: absolute; top: 0; left: 50%;
+            width: 3px; height: 50%;
+            background: linear-gradient(to bottom, var(--primary-color), transparent);
+            transform-origin: bottom center;
+            transition: transform 0.4s ease-in-out;
+            opacity: 0; z-index: 10;
+        }
+
+        .options-container {
+            display: flex; justify-content: center; align-items: center;
+            gap: 1.5rem; margin-bottom: 2rem; flex-wrap: wrap;
+        }
+        .language-switcher {
+            display: flex; gap: 10px; border: 1px solid var(--border-color);
+            border-radius: 10px; padding: 5px; background-color: var(--bg-color);
+        }
+        .lang-btn {
+            padding: 8px 12px; border: none; background-color: transparent;
+            cursor: pointer; border-radius: 8px; font-weight: 600;
+            transition: all 0.3s;
+        }
+        .lang-btn.active { background-color: var(--primary-color); color: white; }
+        .lang-btn:disabled {
+            color: #ccc !important;
+            background-color: transparent !important;
+            cursor: not-allowed;
+        }
+
+        .toggle-switch { position: relative; display: inline-block; width: 50px; height: 28px; }
+        .toggle-switch input { opacity: 0; width: 0; height: 0; }
+        .toggle-slider {
+            position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0;
+            background-color: #ccc; border-radius: 28px; transition: .4s;
+        }
+        .toggle-slider:before {
+            position: absolute; content: ""; height: 20px; width: 20px; left: 4px; bottom: 4px;
+            background-color: white; border-radius: 50%; transition: .4s;
+        }
+        input:checked + .toggle-slider { background-color: var(--primary-color); }
+        input:checked + .toggle-slider:before { transform: translateX(22px); }
+        .toggle-group { display: flex; align-items: center; gap: 0.75rem; }
+        .toggle-group label { cursor: pointer; font-weight: 600; color: var(--subtle-text); }
+        .toggle-group.disabled {
+            opacity: 0.5;
+            pointer-events: none;
+        }
+
+        .key-control-group { display: flex; align-items: center; gap: 0.75rem; }
+        .key-control-group label { font-weight: 600; color: var(--subtle-text); }
+        .key-control-group input { width: 80px; text-align: center; }
+        #shift-apply-btn {
+            padding: 0 20px; height: 44px; background-color: var(--primary-color);
+            color: white; border: none; border-radius: 10px; font-weight: 600;
+            cursor: pointer; transition: background-color 0.3s;
+        }
+        #shift-apply-btn:hover { background-color: var(--primary-hover); }
+        #shift-apply-btn:disabled {
+            background-color: #ccc !important;
+            cursor: not-allowed;
+        }
+
+        .controls-container { display: flex; flex-direction: column; gap: 1.5rem; margin-top: 1rem; }
+        .input-group { display: flex; flex-direction: column; gap: 0.5rem; align-items: flex-start; }
+        
+        label { font-weight: 600; color: var(--subtle-text); }
+        input, textarea {
+            width: 100%; padding: 12px; border: 1px solid var(--border-color);
+            border-radius: 10px; font-size: 1rem; box-sizing: border-box;
+            transition: border-color 0.3s, box-shadow 0.3s;
+        }
+        input:focus, textarea:focus {
+            outline: none; border-color: var(--primary-color);
+            box-shadow: 0 0 0 3px var(--glow-color);
+        }
+        textarea#text-input.persian { direction: rtl; }
+        textarea { resize: vertical; min-height: 80px; }
+
+        .button-group { display: flex; gap: 1rem; justify-content: center; align-items: center; }
+        .action-button {
+            padding: 12px 24px; font-size: 1rem; font-weight: 600;
+            border: none; border-radius: 10px; cursor: pointer; transition: all 0.3s;
+        }
+        .action-button:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 4px 10px rgba(0,0,0,0.1); }
+        .action-button:disabled { cursor: not-allowed; opacity: 0.6; }
+
+        #encrypt-btn { background-color: var(--secondary-color); color: white; }
+        #encrypt-btn:hover:not(:disabled) { background-color: var(--secondary-hover); }
+        #decrypt-btn { background-color: var(--danger-color); color: white; }
+        #decrypt-btn:hover:not(:disabled) { background-color: var(--danger-hover); }
+
+        #output-container {
+            margin-top: 2rem; background-color: #eef2ff;
+            border: 1px solid #c7d2fe; border-radius: 12px;
+            padding: 1.5rem; min-height: 100px; text-align: right;
+            direction: ltr; white-space: pre-wrap; word-wrap: break-word;
+            font-family: "Courier New", Courier, monospace; font-size: 1.1rem;
+            font-weight: bold; color: #4338ca;
+        }
+        #output-container.persian { direction: rtl; }
+    </style>
+</head>
+<body>
+
+    <div class="main-container">
+        <h1>چرخ رمزنگاری سزار</h1>
+
+        <div class="tabs">
+            <button class="tab-button active" data-tab="tool">ابزار رمزنگاری</button>
+            <button class="tab-button" data-tab="info">راهنما و تاریخچه</button>
+        </div>
+
+        <!-- محتوای تب ابزار رمزنگاری -->
+        <div id="tool" class="tab-content active">
+            <div class="options-container">
+                <div class="language-switcher">
+                    <button id="lang-en" class="lang-btn">English</button>
+                    <button id="lang-fa" class="lang-btn">فارسی</button>
+                </div>
+                <div class="toggle-group">
+                    <label for="include-numbers-checkbox">افزودن اعداد</label>
+                    <label class="toggle-switch">
+                        <input type="checkbox" id="include-numbers-checkbox" checked>
+                        <span class="toggle-slider"></span>
+                    </label>
+                </div>
+                <div class="key-control-group">
+                    <label for="key-input">کلید:</label>
+                    <input type="number" id="key-input" value="3" min="0">
+                    <button id="shift-apply-btn">اعمال شیفت</button>
+                </div>
+            </div>
+
+            <div class="main-display-area">
+                <div class="cipher-wheel-area">
+                    <div id="outer-disk" class="disk"></div>
+                    <div id="inner-disk" class="disk"></div>
+                    <div id="highlighter"></div>
+                </div>
+                <div id="conversion-box"></div>
+            </div>
+
+            <div class="controls-container">
+                <div class="input-group">
+                    <label for="text-input">متن ورودی:</label>
+                    <textarea id="text-input" placeholder="متن خود را اینجا وارد کنید..."></textarea>
+                </div>
+                
+                <div class="button-group">
+                    <button id="encrypt-btn" class="action-button">رمزنگاری</button>
+                    <button id="decrypt-btn" class="action-button">رمزگشایی</button>
+                    <div class="toggle-group">
+                         <label for="fast-mode-checkbox">حالت سریع</label>
+                        <label class="toggle-switch">
+                            <input type="checkbox" id="fast-mode-checkbox">
+                            <span class="toggle-slider"></span>
+                        </label>
+                    </div>
+                </div>
+            </div>
+            
+            <div id="output-container">... نتیجه اینجا نمایش داده می‌شود</div>
+        </div>
+        
+        <!-- محتوای تب راهنما -->
+        <div id="info" class="tab-content">
+            <div class="info-tab-content">
+                <h2>رمز سزار چیست؟</h2>
+                <p>
+                    رمز سزار (Caesar Cipher) یکی از ساده‌ترین و شناخته‌شده‌ترین تکنیک‌های رمزنگاری در تاریخ است. در این روش که به آن «رمز جابجایی» نیز می‌گویند، هر حرف از متن اصلی با حرف دیگری که به تعداد ثابتی در الفبا از آن جلوتر یا عقب‌تر است، جایگزین می‌شود. این تعداد ثابت، «کلید» یا «شیفت» نام دارد.
+                </p>
+                <h2>نحوه کار چرخ رمزنگاری</h2>
+                <p>
+                    این ابزار، کارکرد رمز سزار را به صورت بصری شبیه‌سازی می‌کند. چرخ از دو دیسک تشکیل شده است:
+                    <br>
+                    - **دیسک خارجی:** الفبای استاندارد را به صورت ثابت نمایش می‌دهد.
+                    <br>
+                    - **دیسک داخلی:** همان الفبا را دارد ولی قابل چرخش است.
+                    <br>
+                    وقتی شما یک «کلید» (مثلاً ۳) را وارد و اعمال می‌کنید، دیسک داخلی به همان تعداد واحد می‌چرخد. حالا برای رمزنگاری، حرف مورد نظر را روی دیسک خارجی پیدا می‌کنید و حرف متناظر آن در دیسک داخلی، همان حرف رمز شده است. برای رمزگشایی این فرآیند برعکس انجام می‌شود.
+                </p>
+                <h2>پیشینه تاریخی</h2>
+                <p>
+                    نام این رمز از ژولیوس سزار، سردار و سیاستمدار بزرگ رومی، گرفته شده است. او از این روش با کلید ۳ برای محافظت از پیام‌های نظامی خود استفاده می‌کرد. به این ترتیب، اگر پیام‌هایش به دست دشمن می‌افتاد، برای آنها ناخوانا و بی‌معنی بود. اگرچه امروزه رمز سزار به دلیل سادگی‌اش به هیچ وجه امن محسوب نمی‌شود، اما به عنوان یک نقطه شروع عالی برای یادگیری مفاهیم پایه رمزنگاری شناخته می‌شود.
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const BASE_ALPHABETS = {
+                en: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ',
+                fa: 'ابپتثجچحخدذرزژسشصضطظعغفقکگلمنوهی'
+            };
+            const NUMBERS = { en: '0123456789', fa: '۰۱۲۳۴۵۶۷۸۹' };
+            let currentLang = 'en', currentAlphabet = [], anglePerChar = 0;
+
+            const elements = {
+                outerDisk: document.getElementById('outer-disk'),
+                innerDisk: document.getElementById('inner-disk'),
+                keyInput: document.getElementById('key-input'),
+                textInput: document.getElementById('text-input'),
+                encryptBtn: document.getElementById('encrypt-btn'),
+                decryptBtn: document.getElementById('decrypt-btn'),
+                outputContainer: document.getElementById('output-container'),
+                highlighter: document.getElementById('highlighter'),
+                langEnBtn: document.getElementById('lang-en'),
+                langFaBtn: document.getElementById('lang-fa'),
+                includeNumbersCheckbox: document.getElementById('include-numbers-checkbox'),
+                shiftApplyBtn: document.getElementById('shift-apply-btn'),
+                conversionBox: document.getElementById('conversion-box'),
+                fastModeCheckbox: document.getElementById('fast-mode-checkbox'),
+                tabButtons: document.querySelectorAll('.tab-button'),
+                tabContents: document.querySelectorAll('.tab-content'),
+                infoTabButton: document.querySelector('.tab-button[data-tab="info"]')
+            };
+
+            function createWheels() {
+                elements.outerDisk.innerHTML = '';
+                elements.innerDisk.innerHTML = '';
+                const outerRadius = elements.outerDisk.offsetWidth / 2 * 0.85;
+                const innerRadius = elements.innerDisk.offsetWidth / 2 * 0.80;
+                currentAlphabet.forEach((char, i) => {
+                    const angle = i * anglePerChar, angleRad = (angle - 90) * (Math.PI / 180);
+                    const outerX = (elements.outerDisk.offsetWidth / 2) + outerRadius * Math.cos(angleRad);
+                    const outerY = (elements.outerDisk.offsetHeight / 2) + outerRadius * Math.sin(angleRad);
+                    elements.outerDisk.appendChild(createLetter(char, outerX, outerY));
+                    const innerX = (elements.innerDisk.offsetWidth / 2) + innerRadius * Math.cos(angleRad);
+                    const innerY = (elements.innerDisk.offsetHeight / 2) + innerRadius * Math.sin(angleRad);
+                    elements.innerDisk.appendChild(createLetter(char, innerX, innerY));
+                });
+            }
+            
+            function createLetter(char, x, y) {
+                 const letter = document.createElement('div');
+                 letter.className = 'letter';
+                 letter.textContent = char;
+                 letter.style.left = `${x}px`;
+                 letter.style.top = `${y}px`;
+                 if (currentLang === 'fa') letter.classList.add('persian');
+                 return letter;
+            }
+
+            function rotateInnerDisk() {
+                const key = parseInt(elements.keyInput.value, 10) || 0;
+                const rotationAngle = -(key * anglePerChar);
+                elements.innerDisk.style.transform = `rotate(${rotationAngle}deg)`;
+            }
+
+            function toggleControls(disable) {
+                elements.encryptBtn.disabled = disable;
+                elements.decryptBtn.disabled = disable;
+                elements.langEnBtn.disabled = disable;
+                elements.langFaBtn.disabled = disable;
+                elements.shiftApplyBtn.disabled = disable;
+                elements.keyInput.disabled = disable;
+                elements.infoTabButton.disabled = disable; 
+                
+                elements.includeNumbersCheckbox.closest('.toggle-group').classList.toggle('disabled', disable);
+                elements.fastModeCheckbox.closest('.toggle-group').classList.toggle('disabled', disable);
+            }
+
+            async function processText(mode) {
+                const isFastMode = elements.fastModeCheckbox.checked;
+                const text = (currentLang === 'en') ? elements.textInput.value.toUpperCase() : elements.textInput.value;
+                let key = parseInt(elements.keyInput.value, 10) || 0;
+                if (mode === 'decrypt') key = -key;
+
+                let result = '';
+                elements.outputContainer.textContent = '';
+                elements.conversionBox.innerHTML = ''; 
+                
+                toggleControls(true);
+
+                try {
+                    for (let char of text) {
+                        const charIndex = currentAlphabet.indexOf(char);
+                        if (charIndex !== -1) {
+                            if (!isFastMode) {
+                                elements.highlighter.style.opacity = '1';
+                                let highlighterAngle;
+                                if (mode === 'encrypt') {
+                                    highlighterAngle = charIndex * anglePerChar;
+                                } else {
+                                    const innerDiskRotation = -(parseInt(elements.keyInput.value, 10) * anglePerChar);
+                                    highlighterAngle = (charIndex * anglePerChar) + innerDiskRotation;
+                                }
+                                elements.highlighter.style.transform = `rotate(${highlighterAngle}deg)`;
+                                await new Promise(resolve => setTimeout(resolve, 800));
+                            }
+                            
+                            const newIndex = (charIndex + key + currentAlphabet.length) % currentAlphabet.length;
+                            const newChar = currentAlphabet[newIndex];
+                            result += newChar;
+                            
+                            const p = document.createElement('p');
+                            p.innerHTML = `<span>${char}</span><span>~</span><span>${newChar}</span>`;
+                            elements.conversionBox.appendChild(p);
+
+                        } else {
+                            result += char;
+                        }
+
+                        if (!isFastMode) {
+                           elements.outputContainer.textContent = result;
+                        }
+                    }
+
+                    if (isFastMode) {
+                        elements.outputContainer.textContent = result;
+                        elements.conversionBox.scrollTop = elements.conversionBox.scrollHeight;
+                    }
+                } finally {
+                    if (!isFastMode) {
+                        elements.highlighter.style.opacity = '0';
+                    }
+                    toggleControls(false);
+                }
+            }
+            
+            function setupApp(lang) {
+                currentLang = lang;
+                const includeNumbers = elements.includeNumbersCheckbox.checked;
+                currentAlphabet = (BASE_ALPHABETS[lang] + (includeNumbers ? NUMBERS[lang] : '')).split('');
+                anglePerChar = 360 / currentAlphabet.length;
+                elements.keyInput.max = currentAlphabet.length - 1;
+                elements.textInput.classList.toggle('persian', lang === 'fa');
+                elements.outputContainer.classList.toggle('persian', lang === 'fa');
+                elements.conversionBox.classList.toggle('persian', lang === 'fa');
+                elements.langEnBtn.classList.toggle('active', lang === 'en');
+                elements.langFaBtn.classList.toggle('active', lang === 'fa');
+                createWheels();
+                rotateInnerDisk();
+            }
+
+            // --- Event Listeners ---
+            elements.encryptBtn.addEventListener('click', () => processText('encrypt'));
+            elements.decryptBtn.addEventListener('click', () => processText('decrypt'));
+            elements.langEnBtn.addEventListener('click', () => setupApp('en'));
+            elements.langFaBtn.addEventListener('click', () => setupApp('fa'));
+            elements.includeNumbersCheckbox.addEventListener('change', () => setupApp(currentLang));
+            elements.shiftApplyBtn.addEventListener('click', rotateInnerDisk);
+            elements.tabButtons.forEach(button => {
+                button.addEventListener('click', () => {
+                    elements.tabButtons.forEach(btn => btn.classList.remove('active'));
+                    button.classList.add('active');
+                    elements.tabContents.forEach(content => content.classList.remove('active'));
+                    document.getElementById(button.dataset.tab).classList.add('active');
+                });
+            });
+            
+            setupApp('en');
+        });
+    </script>
+</body>
+</html>
+
+

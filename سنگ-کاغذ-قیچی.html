@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>بازی سنگ، کاغذ، قیچی هوشمند</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            font-family: 'Vazirmatn', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .choice-btn {
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+        .choice-btn:hover {
+            transform: translateY(-6px);
+            box-shadow: 0 10px 20px rgba(0,0,0,0.1);
+        }
+        .choice-btn:active {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+        }
+        .player-animation {
+            animation: shake 0.5s ease;
+        }
+        @keyframes shake {
+            0%, 100% { transform: rotate(0deg); }
+            25% { transform: rotate(10deg); }
+            75% { transform: rotate(-10deg); }
+        }
+        .strategy-btn.active {
+            background-color: #4f46e5; /* indigo-600 */
+            color: white;
+            border-color: #4f46e5;
+        }
+        .tab-btn.active {
+            color: #4f46e5; /* indigo-600 */
+            border-color: #4f46e5;
+        }
+        .inner-tab-btn.active {
+            background-color: #eef2ff; /* indigo-100 */
+            color: #4338ca; /* indigo-700 */
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body class="bg-gray-100 flex items-center justify-center min-h-screen py-8">
+
+    <div class="bg-white w-full max-w-md mx-4 p-6 sm:p-8 rounded-2xl shadow-lg text-center">
+        
+        <header>
+            <h1 class="text-3xl font-bold text-gray-800">سنگ، کاغذ، قیچی</h1>
+            <p class="text-gray-600 mt-2">استراتژی کامپیوتر را انتخاب و او را شکست دهید!</p>
+        </header>
+
+        <!-- Main Tab Buttons -->
+        <div class="flex border-b mt-6">
+            <button id="game-tab-btn" class="tab-btn active flex-1 py-2 font-bold border-b-2">بازی</button>
+            <button id="explanation-tab-btn" class="tab-btn flex-1 py-2 font-bold text-gray-500 border-b-2 border-transparent">توضیح استراتژی‌ها</button>
+        </div>
+
+        <!-- Game Tab Content -->
+        <div id="game-tab-content">
+            <div class="flex justify-around items-center my-8 text-6xl">
+                <div class="flex flex-col items-center">
+                    <span id="user-choice-display" class="p-4 text-yellow-500">🧐</span>
+                    <p class="text-sm font-bold mt-2">شما</p>
+                </div>
+                 <div class="flex flex-col items-center">
+                    <span id="computer-choice-display" class="p-4">💻</span>
+                    <p class="text-sm font-bold mt-2">کامپیوتر</p>
+                </div>
+            </div>
+            
+            <div id="result-container" class="min-h-[60px] flex items-center justify-center">
+                 <h2 id="result-message" class="text-2xl font-bold transition-all duration-300">انتخاب کنید...</h2>
+            </div>
+
+            <div class="flex justify-center gap-4 sm:gap-6 my-8">
+                <button id="rock" class="choice-btn bg-white p-4 rounded-full shadow-md text-4xl border-2 border-gray-200">✊</button>
+                <button id="paper" class="choice-btn bg-white p-4 rounded-full shadow-md text-4xl border-2 border-gray-200">✋</button>
+                <button id="scissors" class="choice-btn bg-white p-4 rounded-full shadow-md text-4xl border-2 border-gray-200">✌️</button>
+            </div>
+
+            <div class="border-t pt-6 my-6">
+                <h3 class="text-sm font-bold text-gray-500 mb-3">انتخاب استراتژی</h3>
+                <div class="flex flex-wrap justify-center gap-2 text-xs">
+                    <button id="strategy-advancedMarkov" class="strategy-btn active border border-gray-300 rounded-full px-2 py-1 transition-colors">مارکوف پیشرفته</button>
+                    <button id="strategy-markov" class="strategy-btn border border-gray-300 rounded-full px-2 py-1 transition-colors">مارکوف ساده</button>
+                    <button id="strategy-frequency" class="strategy-btn border border-gray-300 rounded-full px-2 py-1 transition-colors">آنالیز بسامد</button>
+                    <button id="strategy-random" class="strategy-btn border border-gray-300 rounded-full px-2 py-1 transition-colors">تصادفی</button>
+                </div>
+            </div>
+
+            <div id="prediction-section" class="text-center">
+                <div class="flex justify-center gap-3">
+                     <button id="predict-btn" class="flex-1 bg-indigo-500 hover:bg-indigo-600 text-white font-bold py-2 px-4 rounded-lg transition-colors shadow-sm">حدس بزن!</button>
+                     <button id="reset-btn" class="flex-1 bg-red-500 hover:bg-red-600 text-white font-bold py-2 px-4 rounded-lg transition-colors shadow-sm">شروع مجدد</button>
+                </div>
+                <div id="prediction-text" class="text-gray-700 mt-4 min-h-[80px] transition-all text-sm"></div>
+            </div>
+
+            <div class="bg-gray-50 p-4 rounded-lg flex justify-around text-gray-700 mt-6">
+                <div class="text-center"><p class="font-bold text-xl" id="user-score">0</p><p class="text-sm">برد شما</p></div>
+                <div class="text-center"><p class="font-bold text-xl" id="tie-score">0</p><p class="text-sm">مساوی</p></div>
+                <div class="text-center"><p class="font-bold text-xl" id="computer-score">0</p><p class="text-sm">برد کامپیوتر</p></div>
+            </div>
+        </div>
+
+        <!-- Explanation Tab Content -->
+        <div id="explanation-tab-content" class="hidden text-right py-6">
+            <!-- Inner Tab Buttons -->
+            <div class="flex flex-wrap justify-center gap-2 text-xs border-b pb-4 mb-4">
+                <button class="inner-tab-btn active rounded-full px-3 py-1" data-target="expl-advancedMarkov">مارکوف پیشرفته</button>
+                <button class="inner-tab-btn rounded-full px-3 py-1" data-target="expl-markov">مارکوف ساده</button>
+                <button class="inner-tab-btn rounded-full px-3 py-1" data-target="expl-frequency">بسامد</button>
+                <button class="inner-tab-btn rounded-full px-3 py-1" data-target="expl-random">تصادفی</button>
+            </div>
+
+            <!-- Inner Tab Contents -->
+            <div class="inner-tab-content space-y-4" id="expl-advancedMarkov">
+                <h3 class="text-lg font-bold text-indigo-600">مارکوف پیشرفته (روانشناختی)</h3>
+                <p><strong>ایده اصلی:</strong> رفتار شما تحت تأثیر نتیجه دور قبل (برد یا باخت) قرار می‌گیرد.</p>
+                <p><strong>روش کار:</strong> این مدل سه جدول جداگانه در حافظه خود دارد: یکی برای حرکات شما بعد از برد، یکی برای بعد از باخت و یکی برای بعد از مساوی. این کار به کامپیوتر اجازه می‌دهد الگوهای روانشناختی شما را کشف کند.</p>
+                <div class="bg-gray-50 p-3 rounded-lg text-sm">
+                    <p><strong>سناریوی نمونه:</strong></p>
+                    <p>۱. شما «سنگ» بازی می‌کنید و می‌بازید.</p>
+                    <p>۲. دور بعد، برای «انتقام»، «کاغذ» بازی می‌کنید.</p>
+                    <p>۳. کامپیوتر یاد می‌گیرد: «این بازیکن بعد از باختن با سنگ، معمولاً کاغذ بازی می‌کند.» دفعه بعدی که با سنگ ببازید، کامپیوتر «قیچی» بازی خواهد کرد.</p>
+                </div>
+                <p class="font-bold text-green-600">چگونه آن را شکست دهیم؟</p>
+                <p>بعد از برد یا باخت، احساسی عمل نکنید. سعی کنید حرکات تکراری «تلافی‌جویانه» یا «محافظه‌کارانه» انجام ندهید.</p>
+            </div>
+            
+            <div class="inner-tab-content hidden space-y-4" id="expl-markov">
+                <h3 class="text-lg font-bold text-indigo-600">مارکوف ساده</h3>
+                <p><strong>ایده اصلی:</strong> حرکت قبلی شما، کلیدی برای پیش‌بینی حرکت بعدی شماست.</p>
+                <p><strong>روش کار:</strong> این مدل فقط به آخرین حرکت شما نگاه می‌کند و بررسی می‌کند که در گذشته، بعد از آن حرکت، به احتمال زیاد چه حرکت دیگری انجام داده‌اید. نتیجه بازی (برد یا باخت) در این مدل اهمیتی ندارد.</p>
+                <div class="bg-gray-50 p-3 rounded-lg text-sm">
+                    <p><strong>سناریوی نمونه:</strong></p>
+                     <p>تاریخچه حرکات شما: (سنگ -> کاغذ)، (سنگ -> کاغذ)، (قیچی -> سنگ)، (سنگ -> قیچی).</p>
+                     <p>کامپیوتر می‌بیند که شما از ۳ باری که سنگ بازی کرده‌اید، ۲ بار بعد از آن کاغذ آورده‌اید. بنابراین، پیش‌بینی می‌کند که بعد از سنگ، شما به احتمال زیاد کاغذ بازی می‌کنید.</p>
+                </div>
+                <p class="font-bold text-green-600">چگونه آن را شکست دهیم؟</p>
+                <p>از ایجاد زنجیره‌های حرکتی ساده و تکراری (مثل سنگ -> کاغذ -> سنگ -> کاغذ) خودداری کنید.</p>
+            </div>
+
+            <div class="inner-tab-content hidden space-y-4" id="expl-frequency">
+                <h3 class="text-lg font-bold text-indigo-600">آنالیز بسامد (شمارشی)</h3>
+                <p><strong>ایده اصلی:</strong> شما یک حرکت «محبوب» دارید که بیشتر از بقیه از آن استفاده می‌کنید.</p>
+                <p><strong>روش کار:</strong> این مدل به سادگی تعداد دفعاتی که هر حرکت (سنگ، کاغذ، قیچی) را در کل بازی انجام داده‌اید، می‌شمارد. سپس فرض می‌کند که شما حرکت پرتکرارتر خود را دوباره بازی خواهید کرد.</p>
+                <div class="bg-gray-50 p-3 rounded-lg text-sm">
+                    <p><strong>سناریوی نمونه:</strong></p>
+                     <p>شما در ۲۰ دور بازی، ۱۲ بار «سنگ»، ۵ بار «کاغذ» و ۳ بار «قیچی» بازی کرده‌اید.</p>
+                     <p>کامپیوتر تشخیص می‌دهد که حرکت محبوب شما «سنگ» است و برای شکست دادن آن، «کاغذ» را انتخاب می‌کند.</p>
+                </div>
+                <p class="font-bold text-green-600">چگونه آن را شکست دهیم؟</p>
+                <p>سعی کنید حرکات خود را به طور مساوی بین هر سه گزینه پخش کنید. اگر متوجه شدید کامپیوتر حرکت محبوب شما را هدف گرفته، از کم‌استفاده‌ترین حرکت خود استفاده کنید.</p>
+            </div>
+
+            <div class="inner-tab-content hidden space-y-4" id="expl-random">
+                <h3 class="text-lg font-bold text-indigo-600">تصادفی</h3>
+                <p><strong>ایده اصلی:</strong> شانس خالص!</p>
+                <p><strong>روش کار:</strong> کامپیوتر بدون هیچ فکر یا تحلیلی، یکی از سه گزینه را با احتمال برابر (۳۳.۳٪) انتخاب می‌کند. این روش هیچ حافظه‌ای از حرکات قبلی شما ندارد.</p>
+                <div class="bg-gray-50 p-3 rounded-lg text-sm">
+                    <p>این استراتژی مانند پرتاب یک تاس سه‌وجهی است. هیچ الگویی برای کشف کردن وجود ندارد.</p>
+                </div>
+                <p class="font-bold text-green-600">چگونه آن را شکست دهیم؟</p>
+                <p>هیچ راهی برای پیش‌بینی و شکست قطعی این مدل وجود ندارد. بهترین رویکرد این است که شما نیز به صورت تصادفی بازی کنید.</p>
+            </div>
+
+        </div>
+    </div>
+
+    <script>
+        // --- دریافت المان‌های HTML ---
+        const userChoiceDisplay = document.getElementById('user-choice-display');
+        const computerChoiceDisplay = document.getElementById('computer-choice-display');
+        const resultMessage = document.getElementById('result-message');
+        const userScoreSpan = document.getElementById('user-score');
+        const computerScoreSpan = document.getElementById('computer-score');
+        const tieScoreSpan = document.getElementById('tie-score');
+        const rockBtn = document.getElementById('rock');
+        const paperBtn = document.getElementById('paper');
+        const scissorsBtn = document.getElementById('scissors');
+        const predictBtn = document.getElementById('predict-btn');
+        const resetBtn = document.getElementById('reset-btn');
+        const predictionText = document.getElementById('prediction-text');
+        const strategyButtons = document.querySelectorAll('.strategy-btn');
+        const gameTabBtn = document.getElementById('game-tab-btn');
+        const explanationTabBtn = document.getElementById('explanation-tab-btn');
+        const gameTabContent = document.getElementById('game-tab-content');
+        const explanationTabContent = document.getElementById('explanation-tab-content');
+        const innerTabButtons = document.querySelectorAll('.inner-tab-btn');
+        const innerTabContents = document.querySelectorAll('.inner-tab-content');
+
+        // --- متغیرهای بازی ---
+        const choices = ['rock', 'paper', 'scissors'];
+        const choiceEmojis = { rock: '✊', paper: '✋', scissors: '✌️' };
+        let currentStrategy = 'advancedMarkov';
+        
+        let scores, userHistory, transitionMatrix, userMoveCounts, advancedTransitionMatrix, lastRoundOutcome;
+
+        function createEmptyMatrix() {
+            return { rock: { rock: 1, paper: 1, scissors: 1 }, paper: { rock: 1, paper: 1, scissors: 1 }, scissors: { rock: 1, paper: 1, scissors: 1 } };
+        }
+
+        function initializeGame() {
+            scores = { user: 0, computer: 0, tie: 0 };
+            userHistory = [];
+            lastRoundOutcome = null;
+            transitionMatrix = createEmptyMatrix();
+            userMoveCounts = { rock: 1, paper: 1, scissors: 1 };
+            advancedTransitionMatrix = { win: createEmptyMatrix(), loss: createEmptyMatrix(), tie: createEmptyMatrix() };
+        }
+
+        function resetGame() {
+            initializeGame();
+            userScoreSpan.textContent = '0';
+            computerScoreSpan.textContent = '0';
+            tieScoreSpan.textContent = '0';
+            userChoiceDisplay.textContent = '🧐';
+            computerChoiceDisplay.textContent = '💻';
+            resultMessage.textContent = 'بازی ریست شد!';
+            predictionText.innerHTML = '';
+        }
+
+        // --- Event Listeners ---
+        rockBtn.addEventListener('click', () => playGame('rock'));
+        paperBtn.addEventListener('click', () => playGame('paper'));
+        scissorsBtn.addEventListener('click', () => playGame('scissors'));
+        predictBtn.addEventListener('click', showPrediction);
+        resetBtn.addEventListener('click', resetGame);
+        
+        strategyButtons.forEach(button => {
+            button.addEventListener('click', () => {
+                currentStrategy = button.id.split('-')[1];
+                strategyButtons.forEach(btn => btn.classList.remove('active'));
+                button.classList.add('active');
+                predictionText.innerHTML = '';
+            });
+        });
+
+        const mainTabButtons = [gameTabBtn, explanationTabBtn];
+        const mainTabContents = [gameTabContent, explanationTabContent];
+        mainTabButtons.forEach((button, index) => {
+            button.addEventListener('click', () => {
+                mainTabButtons.forEach(btn => btn.classList.remove('active'));
+                mainTabContents.forEach(content => content.classList.add('hidden'));
+                button.classList.add('active');
+                mainTabContents[index].classList.remove('hidden');
+            });
+        });
+
+        innerTabButtons.forEach(button => {
+            button.addEventListener('click', () => {
+                innerTabButtons.forEach(btn => btn.classList.remove('active'));
+                innerTabContents.forEach(content => content.classList.add('hidden'));
+                button.classList.add('active');
+                document.getElementById(button.dataset.target).classList.remove('hidden');
+            });
+        });
+
+        // --- تابع اصلی بازی ---
+        function playGame(userChoice) {
+            predictionText.innerHTML = '';
+            userChoiceDisplay.classList.add('player-animation');
+            computerChoiceDisplay.classList.add('player-animation');
+            
+            const computerChoice = getComputerChoice();
+            const winner = determineWinner(userChoice, computerChoice);
+            
+            updateScores(winner);
+            updateUI(userChoice, computerChoice, winner);
+            updateAI(userChoice);
+
+            if (winner === 'user') lastRoundOutcome = 'win';
+            else if (winner === 'computer') lastRoundOutcome = 'loss';
+            else lastRoundOutcome = 'tie';
+
+            setTimeout(() => {
+                userChoiceDisplay.classList.remove('player-animation');
+                computerChoiceDisplay.classList.remove('player-animation');
+            }, 500);
+        }
+
+        // --- توابع هوش مصنوعی ---
+        function updateAI(currentUserChoice) {
+            if (userHistory.length > 0) {
+                const lastUserChoice = userHistory[userHistory.length - 1];
+                transitionMatrix[lastUserChoice][currentUserChoice]++;
+                if(lastRoundOutcome) {
+                    advancedTransitionMatrix[lastRoundOutcome][lastUserChoice][currentUserChoice]++;
+                }
+            }
+            userMoveCounts[currentUserChoice]++;
+            userHistory.push(currentUserChoice);
+        }
+
+        function getComputerChoice() {
+            if (userHistory.length < 2) return choices[Math.floor(Math.random() * choices.length)];
+            let predictedUserMove;
+            switch(currentStrategy) {
+                case 'advancedMarkov': predictedUserMove = predictMoveAdvancedMarkov(); break;
+                case 'markov': predictedUserMove = predictMoveMarkov(); break;
+                case 'frequency': predictedUserMove = predictMoveFrequency(); break;
+                default: return choices[Math.floor(Math.random() * choices.length)];
+            }
+            const moveToBeatPrediction = { rock: 'paper', paper: 'scissors', scissors: 'rock' };
+            return moveToBeatPrediction[predictedUserMove];
+        }
+
+        function findMostLikelyMove(predictions) {
+            if (predictions.paper > predictions.rock && predictions.paper > predictions.scissors) return 'paper';
+            if (predictions.scissors > predictions.rock && predictions.scissors > predictions.paper) return 'scissors';
+            return 'rock';
+        }
+
+        function predictMoveAdvancedMarkov() {
+            if (!lastRoundOutcome) return choices[Math.floor(Math.random() * choices.length)];
+            const lastUserChoice = userHistory[userHistory.length - 1];
+            const predictions = advancedTransitionMatrix[lastRoundOutcome][lastUserChoice];
+            return findMostLikelyMove(predictions);
+        }
+
+        function predictMoveMarkov() {
+            const lastUserChoice = userHistory[userHistory.length - 1];
+            const predictions = transitionMatrix[lastUserChoice];
+            return findMostLikelyMove(predictions);
+        }
+
+        function predictMoveFrequency() {
+            return findMostLikelyMove(userMoveCounts);
+        }
+
+        function showPrediction() {
+            if (userHistory.length < 1) {
+                predictionText.innerHTML = '<p>ابتدا حداقل یک دست بازی کنید!</p>';
+                return;
+            }
+            if (currentStrategy === 'random') {
+                 predictionText.innerHTML = '<p>در حالت تصادفی، پیش‌بینی منطقی وجود ندارد.</p>';
+                 return;
+            }
+
+            let predictions, title;
+
+            if (currentStrategy === 'advancedMarkov') {
+                if(!lastRoundOutcome) {
+                    predictionText.innerHTML = '<p>برای این تحلیل باید حداقل یک دور کامل بازی کرده باشید.</p>';
+                    return;
+                }
+                const outcomeText = {win: 'برد', loss: 'باخت', tie: 'مساوی'}[lastRoundOutcome];
+                title = `تحلیل (بعد از آخرین <strong>${outcomeText}</strong> شما):`;
+                predictions = advancedTransitionMatrix[lastRoundOutcome][userHistory[userHistory.length - 1]];
+            } else if (currentStrategy === 'markov') {
+                title = `تحلیل (بعد از حرکت آخر شما):`;
+                predictions = transitionMatrix[userHistory[userHistory.length - 1]];
+            } else if (currentStrategy === 'frequency') {
+                title = `تحلیل بسامد (کل بازی):`;
+                predictions = userMoveCounts;
+            }
+            
+            const total = predictions.rock + predictions.paper + predictions.scissors;
+            const rockProb = ((predictions.rock / total) * 100).toFixed(1);
+            const paperProb = ((predictions.paper / total) * 100).toFixed(1);
+            const scissorsProb = ((predictions.scissors / total) * 100).toFixed(1);
+            predictionText.innerHTML = `
+                <p class="mb-2 text-right font-bold text-gray-800">${title}</p>
+                <div class="space-y-1 text-right">
+                    <div class="flex justify-between items-center bg-gray-50 p-1 rounded"><span>✊ سنگ</span> <span class="font-bold text-indigo-600">${rockProb}%</span></div>
+                    <div class="flex justify-between items-center bg-gray-50 p-1 rounded"><span>✋ کاغذ</span> <span class="font-bold text-indigo-600">${paperProb}%</span></div>
+                    <div class="flex justify-between items-center bg-gray-50 p-1 rounded"><span>✌️ قیچی</span> <span class="font-bold text-indigo-600">${scissorsProb}%</span></div>
+                </div>`;
+        }
+
+        // --- توابع کمکی ---
+        function determineWinner(user, computer) {
+            if (user === computer) return 'tie';
+            if ((user === 'rock' && computer === 'scissors') || (user === 'paper' && computer === 'rock') || (user === 'scissors' && computer === 'paper')) return 'user';
+            return 'computer';
+        }
+
+        function updateScores(winner) {
+            scores[winner]++;
+        }
+
+        function updateUI(userChoice, computerChoice, winner) {
+            userChoiceDisplay.textContent = choiceEmojis[userChoice];
+            computerChoiceDisplay.textContent = choiceEmojis[computerChoice];
+            userScoreSpan.textContent = scores.user;
+            computerScoreSpan.textContent = scores.computer;
+            tieScoreSpan.textContent = scores.tie;
+            resultMessage.classList.remove('text-green-500', 'text-red-500', 'text-yellow-500');
+            if (winner === 'user') {
+                resultMessage.textContent = 'شما بردید! 🎉';
+                resultMessage.classList.add('text-green-500');
+            } else if (winner === 'computer') {
+                resultMessage.textContent = 'کامپیوتر برد! 💻';
+                resultMessage.classList.add('text-red-500');
+            } else {
+                resultMessage.textContent = 'مساوی شد! 😐';
+                resultMessage.classList.add('text-yellow-500');
+            }
+        }
+        
+        // --- شروع اولیه بازی ---
+        initializeGame();
+
+    </script>
+</body>
+</html>
+

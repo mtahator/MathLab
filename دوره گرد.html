@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>بازی پیشرفته فروشنده دوره‌گرد</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary-color: #4a90e2;
+            --primary-dark: #357ABD;
+            --success-color: #50e3c2;
+            --success-dark: #38A892;
+            --danger-color: #e94f37;
+            --secondary-color: #f5a623;
+            --secondary-dark: #D48E1C;
+            --light-bg: #f4f7f6;
+            --dark-text: #393e41;
+            --white-color: #ffffff;
+            --border-radius: 16px;
+            --shadow: 0 8px 25px rgba(0, 0, 0, 0.1);
+        }
+
+        body {
+            font-family: 'Vazirmatn', sans-serif;
+            background-color: var(--light-bg);
+            color: var(--dark-text);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            margin: 0;
+            padding: 20px;
+            text-align: center;
+        }
+        
+        .main-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            width: 100%;
+            gap: 20px;
+        }
+
+        h1 {
+            color: var(--primary-dark);
+            margin-bottom: 20px;
+            font-size: 2.2rem;
+        }
+
+        .panel {
+            background-color: var(--white-color);
+            padding: 25px 30px;
+            border-radius: var(--border-radius);
+            box-shadow: var(--shadow);
+            width: 100%;
+            max-width: 500px;
+            box-sizing: border-box;
+            animation: fadeIn 0.5s ease-out;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        #game-canvas {
+            background-color: var(--white-color);
+            border-radius: var(--border-radius);
+            box-shadow: var(--shadow);
+            cursor: pointer;
+            width: 100%;
+            height: auto;
+            max-width: 800px;
+        }
+
+        input[type="number"] {
+            padding: 10px;
+            border-radius: 10px;
+            border: 2px solid #ccc;
+            width: 80px;
+            font-size: 1rem;
+            text-align: center;
+            transition: border-color 0.3s, box-shadow 0.3s;
+        }
+
+        input[type="number"]:focus {
+            border-color: var(--primary-color);
+            box-shadow: 0 0 0 4px rgba(74, 144, 226, 0.25);
+            outline: none;
+        }
+        
+        button {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 10px;
+            font-size: 1rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.2s ease-in-out;
+            margin: 5px;
+            color: var(--white-color);
+            letter-spacing: 0.5px;
+        }
+
+        button:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 10px rgba(0,0,0,0.15);
+        }
+
+        button:active:not(:disabled) {
+            transform: translateY(0);
+            box-shadow: none;
+        }
+        
+        button:disabled {
+            background-color: #b0bec5;
+            cursor: not-allowed;
+        }
+
+        #start-btn { background: linear-gradient(45deg, var(--primary-color), var(--primary-dark)); }
+        #finish-btn { background: linear-gradient(45deg, var(--success-color), var(--success-dark)); }
+        #show-answer-btn, #retry-btn { background: linear-gradient(45deg, var(--secondary-color), var(--secondary-dark)); }
+        #reset-path-btn { background-color: var(--danger-color); }
+
+        #results-text {
+            font-size: 1.2em;
+            font-weight: bold;
+            min-height: 28px;
+            margin-top: 15px;
+            transition: color 0.3s;
+        }
+
+        .warning {
+            color: #7f8c8d;
+            font-size: 0.9em;
+            margin-top: 15px;
+        }
+        
+        .hidden {
+            display: none;
+        }
+
+        /* Responsive layout for larger screens */
+        @media (min-width: 1024px) {
+            .main-container {
+                flex-direction: row;
+                align-items: flex-start;
+                justify-content: center;
+            }
+            #game-canvas {
+                max-width: 60%;
+            }
+            .controls-container {
+                max-width: 35%;
+                position: sticky;
+                top: 20px;
+                display: flex;
+                flex-direction: column;
+                gap: 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <h1>بازی پیشرفته فروشنده دوره‌گرد 🗺️</h1>
+
+    <div class="main-container">
+        <canvas id="game-canvas"></canvas>
+
+        <div class="controls-container">
+            <div class="panel">
+                <label for="num-points">تعداد نقاط:</label>
+                <input type="number" id="num-points" value="8" min="3" max="15">
+                <button id="start-btn">شروع بازی</button>
+                <p class="warning">
+                    برای نقاط بیشتر از ۱۰، پاسخ بهینه یک تخمین بسیار خوب است.
+                </p>
+            </div>
+
+            <div id="in-game-controls" class="panel hidden">
+                <p>مسیر خود را با کلیک روی نقاط رسم کنید.</p>
+                <button id="reset-path-btn">شروع مجدد مسیر</button>
+                <button id="finish-btn">پایان و بررسی</button>
+                <button id="show-answer-btn">نمایش پاسخ</button>
+            </div>
+            
+            <div id="results-panel" class="panel hidden">
+                 <p id="results-text"></p>
+                 <button id="retry-btn" class="hidden">تلاش مجدد</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('game-canvas');
+        const ctx = canvas.getContext('2d');
+        const numPointsInput = document.getElementById('num-points');
+        const startBtn = document.getElementById('start-btn');
+        
+        const inGameControls = document.getElementById('in-game-controls');
+        const finishBtn = document.getElementById('finish-btn');
+        const showAnswerBtn = document.getElementById('show-answer-btn');
+        const resetPathBtn = document.getElementById('reset-path-btn');
+        
+        const resultsPanel = document.getElementById('results-panel');
+        const resultsText = document.getElementById('results-text');
+        const retryBtn = document.getElementById('retry-btn');
+
+        let points = [], userPath = [], optimalPath = [], optimalDistance = Infinity, isGameActive = false, activePointIndex = -1;
+
+        function resizeCanvas() {
+            const container = document.querySelector('.main-container');
+            let size = container.clientWidth;
+            if (window.innerWidth >= 1024) {
+                 size = container.clientWidth * 0.6;
+            }
+            canvas.width = size;
+            canvas.height = size * 0.65;
+            if(points.length > 0) draw();
+        }
+        window.addEventListener('resize', resizeCanvas);
+
+        startBtn.addEventListener('click', setupGame);
+        canvas.addEventListener('click', handleCanvasClick);
+        finishBtn.addEventListener('click', checkUserPath);
+        showAnswerBtn.addEventListener('click', showOptimalPath);
+        resetPathBtn.addEventListener('click', resetCurrentUserPath);
+        retryBtn.addEventListener('click', retryLevel);
+
+        function setupGame() {
+            const numPoints = parseInt(numPointsInput.value);
+            if (numPoints < 3 || numPoints > 15) {
+                alert("لطفاً عددی بین ۳ تا ۱۵ وارد کنید.");
+                return;
+            }
+            resizeCanvas();
+            isGameActive = true;
+            points = []; userPath = []; optimalPath = []; optimalDistance = Infinity; activePointIndex = -1;
+            
+            resultsPanel.classList.add('hidden');
+            retryBtn.classList.add('hidden');
+            
+            const padding = 30;
+            for (let i = 0; i < numPoints; i++) {
+                points.push({
+                    x: Math.random() * (canvas.width - 2 * padding) + padding,
+                    y: Math.random() * (canvas.height - 2 * padding) + padding,
+                });
+            }
+
+            draw();
+            document.querySelector('.panel').classList.add('hidden');
+            inGameControls.classList.remove('hidden');
+        }
+
+        function handleCanvasClick(event) {
+            if (!isGameActive) return;
+            const rect = canvas.getBoundingClientRect();
+            const mouseX = event.clientX - rect.left;
+            const mouseY = event.clientY - rect.top;
+
+            for (let i = 0; i < points.length; i++) {
+                const p = points[i];
+                const distance = Math.sqrt((p.x - mouseX) ** 2 + (p.y - mouseY) ** 2);
+                if (distance < 12 && !userPath.includes(i)) {
+                    userPath.push(i);
+                    activePointIndex = i;
+                    draw();
+                    break;
+                }
+            }
+        }
+        
+        function resetCurrentUserPath() {
+            userPath = [];
+            activePointIndex = -1;
+            draw();
+        }
+
+        function retryLevel() {
+            userPath = [];
+            activePointIndex = -1;
+            isGameActive = true;
+            resultsPanel.classList.add('hidden');
+            retryBtn.classList.add('hidden');
+            inGameControls.classList.remove('hidden');
+            draw();
+        }
+
+        function draw() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height); 
+            if (userPath.length > 1) drawPath(userPath, 'var(--primary-color)', 4);
+            
+            points.forEach((p, index) => {
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, 10, 0, Math.PI * 2);
+                if (index === activePointIndex) {
+                    ctx.fillStyle = 'var(--secondary-color)';
+                } else if (userPath.includes(index)) {
+                    ctx.fillStyle = 'var(--primary-color)';
+                } else {
+                    ctx.fillStyle = 'var(--dark-text)';
+                }
+                ctx.fill();
+                ctx.fillStyle = 'var(--white-color)';
+                ctx.font = 'bold 12px Vazirmatn';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(index + 1, p.x, p.y);
+            });
+        }
+
+        function drawPath(pathIndices, color, lineWidth) {
+            if (pathIndices.length < 2) return;
+            ctx.beginPath();
+            ctx.moveTo(points[pathIndices[0]].x, points[pathIndices[0]].y);
+            for (let i = 1; i < pathIndices.length; i++) ctx.lineTo(points[pathIndices[i]].x, points[pathIndices[i]].y);
+            if (pathIndices.length === points.length) ctx.lineTo(points[pathIndices[0]].x, points[pathIndices[0]].y);
+            ctx.strokeStyle = color;
+            ctx.lineWidth = lineWidth;
+            ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
+            ctx.stroke();
+        }
+
+        function calculateDistance(p1, p2) {
+            return Math.sqrt((p1.x - p2.x) ** 2 + (p1.y - p2.y) ** 2);
+        }
+
+        function calculateTotalDistance(pathIndices) {
+            let total = 0;
+            for (let i = 0; i < pathIndices.length - 1; i++) {
+                total += calculateDistance(points[pathIndices[i]], points[pathIndices[i + 1]]);
+            }
+            if (pathIndices.length > 1) total += calculateDistance(points[pathIndices[pathIndices.length - 1]], points[pathIndices[0]]);
+            return total;
+        }
+
+        function solveTSP() {
+            if (optimalDistance !== Infinity) return;
+            if (points.length > 10) {
+                solveTSP_NearestNeighbor();
+            } else {
+                solveTSP_BruteForce();
+            }
+        }
+
+        function solveTSP_BruteForce() {
+            const indices = Array.from(Array(points.length).keys());
+            const permutations = [];
+            function generate(k, arr) {
+                if (k === 1) { permutations.push([...arr]); return; }
+                generate(k - 1, arr);
+                for (let i = 0; i < k - 1; i++) {
+                    if (k % 2 === 0) [arr[i], arr[k - 1]] = [arr[k - 1], arr[i]];
+                    else [arr[0], arr[k - 1]] = [arr[k - 1], arr[0]];
+                    generate(k - 1, arr);
+                }
+            }
+            generate(indices.length, indices);
+            permutations.forEach(p => {
+                const dist = calculateTotalDistance(p);
+                if (dist < optimalDistance) {
+                    optimalDistance = dist;
+                    optimalPath = p;
+                }
+            });
+        }
+        
+        function solveTSP_NearestNeighbor() {
+            let unvisited = Array.from(Array(points.length).keys());
+            let current_index = unvisited.splice(0, 1)[0];
+            let path = [current_index];
+            while(unvisited.length > 0) {
+                let nearest_dist = Infinity;
+                let nearest_index_in_unvisited = -1;
+                for(let i = 0; i < unvisited.length; i++) {
+                    let dist = calculateDistance(points[current_index], points[unvisited[i]]);
+                    if(dist < nearest_dist) {
+                        nearest_dist = dist;
+                        nearest_index_in_unvisited = i;
+                    }
+                }
+                current_index = unvisited.splice(nearest_index_in_unvisited, 1)[0];
+                path.push(current_index);
+            }
+            optimalPath = path;
+            optimalDistance = calculateTotalDistance(path);
+        }
+        
+        function checkUserPath() {
+             if (userPath.length !== points.length) {
+                alert(`شما باید تمام ${points.length} نقطه را انتخاب کنید!`);
+                return;
+            }
+            isGameActive = false;
+            const userDistance = calculateTotalDistance(userPath);
+            solveTSP(); 
+            const difference = ((userDistance - optimalDistance) / optimalDistance) * 100;
+            
+            let resultMessage = '';
+            if (difference < 0.01) {
+                resultMessage = `🎉 عالی بود! شما بهترین مسیر ممکن را پیدا کردید. (طول: ${Math.round(userDistance)})`;
+                resultsText.style.color = 'var(--success-dark)';
+            } else {
+                resultMessage = `مسیر شما ${difference.toFixed(2)}% طولانی‌تر از بهترین مسیر است. (طول شما: ${Math.round(userDistance)} | بهترین طول: ${Math.round(optimalDistance)})`;
+                resultsText.style.color = 'var(--danger-color)';
+                retryBtn.classList.remove('hidden');
+            }
+            resultsText.textContent = resultMessage;
+            inGameControls.classList.add('hidden');
+            resultsPanel.classList.remove('hidden');
+            document.querySelector('.panel').classList.remove('hidden');
+            numPointsInput.disabled = false;
+        }
+
+        function showOptimalPath() {
+             if (points.length === 0) return;
+             isGameActive = false;
+             solveTSP();
+             draw(); 
+             drawPath(optimalPath, 'rgba(233, 79, 55, 0.9)', 5); 
+             resultsText.textContent = `بهترین مسیر ممکن نمایش داده شد. (طول: ${Math.round(optimalDistance)})`;
+             resultsText.style.color = 'var(--secondary-dark)';
+             
+             inGameControls.classList.add('hidden');
+             resultsPanel.classList.remove('hidden');
+             retryBtn.classList.add('hidden'); // Hide retry if they just want the answer
+             document.querySelector('.panel').classList.remove('hidden');
+             numPointsInput.disabled = false;
+        }
+        
+        resizeCanvas();
+    </script>
+</body>
+</html>
+
+
